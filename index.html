@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>আইনজীবীর ডিজিটাল ডায়েরী</title>
+  <style>
+    :root {
+      --navy: #0f2942;
+      --navy-light: #1a3d5c;
+      --gold: #c27803;
+      --gold-bg: #fef3c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --info: #1d4ed8;
+      --info-bg: #dbeafe;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-light));
+      color: #fff;
+      padding: 16px 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(15,41,66,0.18);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .app-title { font-size: 18px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 6px; }
+    .today-label { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .search-wrap { margin-top: 12px; position: relative; }
+    .search-input {
+      width: 100%;
+      padding: 10px 14px 10px 36px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      outline: none;
+      background: rgba(255,255,255,0.95);
+      color: var(--text);
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px 14px 6px;
+    }
+    .tab-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab-card.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+      box-shadow: 0 3px 8px rgba(15,41,66,0.2);
+    }
+    .tab-count { font-size: 17px; font-weight: 700; display: block; }
+    .tab-name { font-size: 11px; margin-top: 2px; display: block; opacity: 0.9; }
+
+    .container { padding: 8px 14px; }
+    .case-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      cursor: pointer;
+    }
+    .case-card:active { transform: scale(0.99); }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .case-no { font-size: 16px; font-weight: 700; color: var(--navy); }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-today { background: var(--danger-bg); color: var(--danger); }
+    .badge-tomorrow { background: var(--gold-bg); color: var(--gold); }
+    .badge-upcoming { background: var(--info-bg); color: var(--info); }
+    .badge-past { background: #e2e8f0; color: #475569; }
+    .badge-type { background: #f1f5f9; color: var(--navy); border: 1px solid var(--border); }
+
+    .meta-row { font-size: 13px; color: var(--text); margin: 4px 0; display: flex; justify-content: space-between; gap: 8px; }
+    .meta-muted { color: var(--muted); font-size: 12.5px; }
+    .card-footer {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+    }
+    .due-text { color: var(--danger); font-weight: 700; }
+    .paid-text { color: var(--success); font-weight: 600; }
+
+    .empty-box {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+    .empty-box .emoji { font-size: 42px; margin-bottom: 10px; }
+
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(135deg, var(--gold), #d97706);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(194,120,3,0.38);
+      cursor: pointer;
+      z-index: 30;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 20px 20px 0 0;
+      padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 17px; font-weight: 700; color: var(--navy); margin: 0; }
+    .close-btn {
+      background: #f1f5f9;
+      border: none;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12.5px; font-weight: 600; color: var(--navy); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--navy); }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-outline { background: #f8fafc; color: var(--navy); border: 1.5px solid var(--border); }
+
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .detail-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 13.5px; }
+    .detail-line { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #eef2f6; gap: 10px; }
+    .detail-line:last-child { border-bottom: none; }
+    .history-item { font-size: 12.5px; padding: 8px 10px; background: #fff; border-left: 3px solid var(--navy); border-radius: 6px; margin-bottom: 6px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .toast {
+      position: fixed;
+      bottom: 85px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 100;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1 class="app-title">⚖️ আইনজীবীর ডায়েরী</h1>
+      <div class="today-label" id="headerDate"></div>
+    </div>
+    <button class="icon-btn" onclick="openBackupModal()">⚙️ ব্যাকআপ</button>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" class="search-input" placeholder="মামলা নং, মক্কেল বা আদালতের নাম খুঁজুন..." oninput="renderCases()" />
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab-card active" id="tab-today" onclick="setFilter('today')">
+    <span class="tab-count" id="cnt-today">০</span>
+    <span class="tab-name">আজকের</span>
+  </div>
+  <div class="tab-card" id="tab-tomorrow" onclick="setFilter('tomorrow')">
+    <span class="tab-count" id="cnt-tomorrow">০</span>
+    <span class="tab-name">আগামীকাল</span>
+  </div>
+  <div class="tab-card" id="tab-upcoming" onclick="setFilter('upcoming')">
+    <span class="tab-count" id="cnt-upcoming">০</span>
+    <span class="tab-name">আসন্ন</span>
+  </div>
+  <div class="tab-card" id="tab-all" onclick="setFilter('all')">
+    <span class="tab-count" id="cnt-all">০</span>
+    <span class="tab-name">সকল মামলা</span>
+  </div>
+</div>
+
+<div class="container" id="caseList"></div>
+
+<button class="fab" onclick="openFormModal()">+ নতুন মামলা</button>
+
+<!-- Add / Edit Case Modal -->
+<div class="modal-backdrop" id="formModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="formTitle">নতুন মামলা যোগ করুন</h2>
+      <button class="close-btn" onclick="closeModal('formModal')">&times;</button>
+    </div>
+    <form id="caseForm" onsubmit="saveCase(event)">
+      <input type="hidden" id="editId" />
+      <div class="form-row">
+        <div class="form-group">
+          <label>মামলার নম্বর *</label>
+          <input type="text" id="caseNo" required placeholder="যেমন: জি.আর ১২৪/২৬" />
+        </div>
+        <div class="form-group">
+          <label>মামলার ধরন</label>
+          <select id="caseType">
+            <option value="ফৌজদারী">ফৌজদারী</option>
+            <option value="দেওয়ানী">দেওয়ানী</option>
+            <option value="পারিবারিক">পারিবারিক</option>
+            <option value="এন.আই. অ্যাক্ট (চেক)">এন.আই. অ্যাক্ট (চেক)</option>
+            <option value="জমি-জমা">জমি-জমা</option>
+            <option value="হাইকোর্ট/রিট">হাইকোর্ট/রিট</option>
+            <option value="অন্যান্য">অন্যান্য</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>আদালতের নাম *</label>
+        <input type="text" id="court" required placeholder="যেমন: যুগ্ম জেলা জজ আদালত-১" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>মক্কেলের নাম *</label>
+          <input type="text" id="clientName" required placeholder="মক্কেলের পূর্ণ নাম" />
+        </div>
+        <div class="form-group">
+          <label>মোবাইল নম্বর</label>
+          <input type="tel" id="clientPhone" placeholder="017xxxxxxxx" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>প্রতিপক্ষের নাম</label>
+        <input type="text" id="oppositeParty" placeholder="প্রতিপক্ষ (ঐচ্ছিক)" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>পরবর্তী ধার্য তারিখ *</label>
+          <input type="date" id="nextDate" required />
+        </div>
+        <div class="form-group">
+          <label>মামলার ধাপ</label>
+          <input type="text" id="stage" list="stageList" placeholder="যেমন: সাক্ষ্য গ্রহণ" />
+          <datalist id="stageList">
+            <option value="সমন জারি">
+            <option value="জবাব দাখিল">
+            <option value="চার্জ গঠন">
+            <option value="সাক্ষ্য গ্রহণ">
+            <option value="জেরা">
+            <option value="যুক্তিতর্ক">
+            <option value="আদেশ / রায়">
+            <option value="জামিন শুনানি">
+          </datalist>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>মোট ফি (টাকা)</label>
+          <input type="number" id="totalFee" min="0" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>পরিশোধিত ফি (টাকা)</label>
+          <input type="number" id="paidFee" min="0" placeholder="0" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>সংক্ষিপ্ত নোট</label>
+        <textarea id="notes" placeholder="প্রয়োজনীয় তথ্য বা করণীয় লিখে রাখুন..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary">💾 সংরক্ষণ করুন</button>
+    </form>
+  </div>
+</div>
+
+<!-- Case Detail & Quick Next Date Modal -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="detTitle">মামলার বিবরণ</h2>
+      <button class="close-btn" onclick="closeModal('detailModal')">&times;</button>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- Backup & Restore Modal -->
+<div class="modal-backdrop" id="backupModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">⚙️ ব্যাকআপ ও রিস্টোর</h2>
+      <button class="close-btn" onclick="closeModal('backupModal')">&times;</button>
+    </div>
+    <p style="font-size:13px; color:var(--muted); margin-top:0;">
+      আপনার সব মামলার তথ্য ফোনের ভেতরেই অফলাইনে সেভ থাকে। নিরাপত্তার জন্য মাঝে মাঝে নিচের ব্যাকআপ কপি করে নোটপ্যাড বা হোয়াটসঅ্যাপে সেভ করে রাখুন।
+    </p>
+    <div class="action-grid" style="margin-bottom:12px;">
+      <button class="btn btn-primary" onclick="copyBackup()">📋 ব্যাকআপ কপি করুন</button>
+      <button class="btn btn-outline" onclick="downloadBackup()">⬇️ ফাইল ডাউনলোড</button>
+    </div>
+    <div class="form-group">
+      <label>ব্যাকআপ কোড পেস্ট করে রিস্টোর করুন:</label>
+      <textarea id="restoreText" placeholder="এখানে কপি করা ব্যাকআপ কোড পেস্ট করুন..."></textarea>
+    </div>
+    <button class="btn btn-success" onclick="restoreFromText()">♻️ ডেটা রিস্টোর করুন</button>
+    <div style="margin-top:10px;">
+      <label style="margin-bottom:4px;">অথবা .json ফাইল থেকে রিস্টোর:</label>
+      <input type="file" accept=".json,application/json" onchange="restoreFromFile(event)" />
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'advocate_diary_cases_v1';
+  let currentFilter = 'today';
+
+  function getLocalDateStr(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function toBn(val) {
+    const map = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
+    return String(val).replace(/[0-9]/g, d => map[d]);
+  }
+
+  function formatDateBn(isoDate) {
+    if (!isoDate) return 'নির্ধারিত নয়';
+    const months = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    const y = toBn(parts[0]);
+    const m = months[parseInt(parts[1], 10) - 1] || parts[1];
+    const d = toBn(parseInt(parts[2], 10));
+    return `${d} ${m}, ${y}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[s]));
+  }
+
+  function loadCases() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveCases(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2400);
+  }
+
+  function setFilter(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.tab-card').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + filter).classList.add('active');
+    renderCases();
+  }
+
+  function getDateBadge(nextDate) {
+    const today = getLocalDateStr(0);
+    const tomorrow = getLocalDateStr(1);
+    if (!nextDate) return { cls: 'badge-past', text: 'তারিখ নেই' };
+    if (nextDate === today) return { cls: 'badge-today', text: '🔴 আজ শুনানি' };
+    if (nextDate === tomorrow) return { cls: 'badge-tomorrow', text: '🟡 আগামীকাল' };
+    if (nextDate > tomorrow) return { cls: 'badge-upcoming', text: '📅 ' + formatDateBn(nextDate) };
+    return { cls: 'badge-past', text: '⏳ ' + formatDateBn(nextDate) };
+  }
+
+  function renderCases() {
+    const cases = loadCases();
+    const today = getLocalDateStr(0);
+    const tomorrow = getLocalDateStr(1);
+    const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+    document.getElementById('cnt-today').textContent = toBn(cases.filter(c => c.nextDate === today).length);
+    document.getElementById('cnt-tomorrow').textContent = toBn(cases.filter(c => c.nextDate === tomorrow).length);
+    document.getElementById('cnt-upcoming').textContent = toBn(cases.filter(c => c.nextDate >= today).length);
+    document.getElementById('cnt-all').textContent = toBn(cases.length);
+
+    let filtered = cases.filter(c => {
+      if (currentFilter === 'today' && c.nextDate !== today) return false;
+      if (currentFilter === 'tomorrow' && c.nextDate !== tomorrow) return false;
+      if (currentFilter === 'upcoming' && (!c.nextDate || c.nextDate < today)) return false;
+      if (query) {
+        const hay = `${c.caseNo} ${c.clientName} ${c.court} ${c.caseType} ${c.stage} ${c.oppositeParty}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => (a.nextDate || '9999').localeCompare(b.nextDate || '9999'));
+
+    const listEl = document.getElementById('caseList');
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-box">
+          <div class="emoji">📂</div>
+          <div style="font-weight:700; color:var(--navy); margin-bottom:6px;">কোনো মামলা পাওয়া যায়নি</div>
+          <div style="font-size:13px;">নিচের <b>“+ নতুন মামলা”</b> বাটনে চাপ দিয়ে আপনার প্রথম মামলাটি যুক্ত করুন।</div>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(c => {
+      const b = getDateBadge(c.nextDate);
+      const total = Number(c.totalFee || 0);
+      const paid = Number(c.paidFee || 0);
+      const due = Math.max(0, total - paid);
+      return `
+        <div class="case-card" onclick="openDetail('${escapeHtml(c.id)}')">
+          <div class="card-top">
+            <div>
+              <div class="case-no">${escapeHtml(c.caseNo)}</div>
+              <span class="badge badge-type" style="display:inline-block;margin-top:4px;">${escapeHtml(c.caseType || 'মামলা')}</span>
+            </div>
+            <span class="badge ${b.cls}">${b.text}</span>
+          </div>
+          <div class="meta-row">
+            <span>👤 <b>${escapeHtml(c.clientName)}</b></span>
+            <span class="meta-muted">${escapeHtml(c.stage || 'ধাপ উল্লেখ নেই')}</span>
+          </div>
+          <div class="meta-row meta-muted">
+            <span>🏛️ ${escapeHtml(c.court)}</span>
+          </div>
+          <div class="card-footer">
+            <span class="meta-muted">ধার্য: <b>${formatDateBn(c.nextDate)}</b></span>
+            ${due > 0
+              ? `<span class="due-text">বকেয়া: ৳${toBn(due)}</span>`
+              : (total > 0 ? `<span class="paid-text">ফি পরিশোধিত ✓</span>` : `<span class="meta-muted">বিস্তারিত দেখুন ›</span>`)
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function openFormModal(editCaseId = null) {
+    document.getElementById('caseForm').reset();
+    document.getElementById('editId').value = '';
+    if (editCaseId) {
+      const c = loadCases().find(x => x.id === editCaseId);
+      if (!c) return;
+      document.getElementById('formTitle').textContent = 'মামলার তথ্য এডিট করুন';
+      document.getElementById('editId').value = c.id;
+      document.getElementById('caseNo').value = c.caseNo || '';
+      document.getElementById('caseType').value = c.caseType || 'ফৌজদারী';
+      document.getElementById('court').value = c.court || '';
+      document.getElementById('clientName').value = c.clientName || '';
+      document.getElementById('clientPhone').value = c.clientPhone || '';
+      document.getElementById('oppositeParty').value = c.oppositeParty || '';
+      document.getElementById('nextDate').value = c.nextDate || getLocalDateStr(0);
+      document.getElementById('stage').value = c.stage || '';
+      document.getElementById('totalFee').value = c.totalFee || '';
+      document.getElementById('paidFee').value = c.paidFee || '';
+      document.getElementById('notes').value = c.notes || '';
+    } else {
+      document.getElementById('formTitle').textContent = 'নতুন মামলা যোগ করুন';
+      document.getElementById('nextDate').value = getLocalDateStr(0);
+    }
+    openModal('formModal');
+  }
+
+  function saveCase(e) {
+    e.preventDefault();
+    const cases = loadCases();
+    const editId = document.getElementById('editId').value;
+    const data = {
+      caseNo: document.getElementById('caseNo').value.trim(),
+      caseType: document.getElementById('caseType').value,
+      court: document.getElementById('court').value.trim(),
+      clientName: document.getElementById('clientName').value.trim(),
+      clientPhone: document.getElementById('clientPhone').value.trim(),
+      oppositeParty: document.getElementById('oppositeParty').value.trim(),
+      nextDate: document.getElementById('nextDate').value,
+      stage: document.getElementById('stage').value.trim(),
+      totalFee: Number(document.getElementById('totalFee').value || 0),
+      paidFee: Number(document.getElementById('paidFee').value || 0),
+      notes: document.getElementById('notes').value.trim(),
+      updatedAt: Date.now()
+    };
+
+    if (editId) {
+      const idx = cases.findIndex(x => x.id === editId);
+      if (idx !== -1) {
+        cases[idx] = { ...cases[idx], ...data };
+      }
+      showToast('মামলার তথ্য আপডেট হয়েছে ✓');
+    } else {
+      cases.unshift({
+        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        prevDate: '',
+        history: [],
+        ...data
+      });
+      showToast('নতুন মামলা সংরক্ষিত হয়েছে ✓');
+    }
+
+    saveCases(cases);
+    closeModal('formModal');
+    renderCases();
+  }
+
+  function openDetail(id) {
+    const c = loadCases().find(x => x.id === id);
+    if (!c) return;
+    const total = Number(c.totalFee || 0);
+    const paid = Number(c.paidFee || 0);
+    const due = Math.max(0, total - paid);
+
+    document.getElementById('detTitle').textContent = c.caseNo;
+    const historyHtml = (c.history && c.history.length)
+      ? c.history.map(h => `
+          <div class="history-item">
+            <b>${formatDateBn(h.date)}</b> — ${escapeHtml(h.stage || 'শুনানি')}
+            ${h.note ? `<div style="color:var(--muted);margin-top:2px;">${escapeHtml(h.note)}</div>` : ''}
+          </div>
+        `).join('')
+      : '<div style="font-size:12.5px;color:var(--muted);">এখনো কোনো পূর্ববর্তী তারিখের ইতিহাস নেই।</div>';
+
+    document.getElementById('detailContent').innerHTML = `
+      <div class="detail-box">
+        <div class="detail-line"><span class="meta-muted">ধরন</span><b>${escapeHtml(c.caseType)}</b></div>
+        <div class="detail-line"><span class="meta-muted">আদালত</span><b>${escapeHtml(c.court)}</b></div>
+        <div class="detail-line"><span class="meta-muted">মক্কেল</span><b>${escapeHtml(c.clientName)}</b></div>
+        <div class="detail-line"><span class="meta-muted">প্রতিপক্ষ</span><span>${escapeHtml(c.oppositeParty || '—')}</span></div>
+        <div class="detail-line"><span class="meta-muted">পরবর্তী তারিখ</span><b style="color:var(--danger);">${formatDateBn(c.nextDate)}</b></div>
+        <div class="detail-line"><span class="meta-muted">বর্তমান ধাপ</span><b>${escapeHtml(c.stage || '—')}</b></div>
+        <div class="detail-line"><span class="meta-muted">মোট / জমা / বকেয়া</span><b>৳${toBn(total)} / ৳${toBn(paid)} / <span style="color:var(--danger);">৳${toBn(due)}</span></b></div>
+      </div>
+
+      ${c.notes ? `<div class="detail-box"><b>নোট:</b><br><span style="white-space:pre-wrap;">${escapeHtml(c.notes)}</span></div>` : ''}
+
+      <div class="detail-box" style="background:#fffbeb; border-color:#fde68a;">
+        <b style="color:var(--gold); display:block; margin-bottom:8px;">📅 পরবর্তী তারিখ দ্রুত আপডেট করুন</b>
+        <div class="form-row">
+          <div class="form-group">
+            <label>নতুন তারিখ</label>
+            <input type="date" id="quickDate" value="${getLocalDateStr(7)}" />
+          </div>
+          <div class="form-group">
+            <label>নতুন ধাপ</label>
+            <input type="text" id="quickStage" value="${escapeHtml(c.stage || '')}" placeholder="পরবর্তী ধাপ" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>আজকের আদেশ / নোট</label>
+          <input type="text" id="quickNote" placeholder="সংক্ষিপ্ত আদেশ লিখুন (ঐচ্ছিক)" />
+        </div>
+        <button class="btn btn-gold" onclick="updateNextDate('${escapeHtml(c.id)}')">তারিখ আপডেট করুন</button>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <b style="font-size:13.5px; display:block; margin-bottom:6px;">📜 পূর্ববর্তী তারিখের ইতিহাস</b>
+        ${historyHtml}
+      </div>
+
+      <div class="action-grid">
+        ${c.clientPhone
+          ? `<a href="tel:${escapeHtml(c.clientPhone)}" style="text-decoration:none;"><button class="btn btn-success">📞 কল করুন</button></a>`
+          : `<button class="btn btn-outline" disabled>নম্বর নেই</button>`
+        }
+        <button class="btn btn-outline" onclick="closeModal('detailModal'); openFormModal('${escapeHtml(c.id)}')">✏️ এডিট</button>
+      </div>
+      <div style="margin-top:8px;">
+        <button class="btn btn-danger" onclick="deleteCase('${escapeHtml(c.id)}')">🗑️ মামলা ডিলিট করুন</button>
+      </div>
+    `;
+    openModal('detailModal');
+  }
+
+  function updateNextDate(id) {
+    const newDate = document.getElementById('quickDate').value;
+    const newStage = document.getElementById('quickStage').value.trim();
+    const quickNote = document.getElementById('quickNote').value.trim();
+    if (!newDate) { showToast('নতুন তারিখ দিন'); return; }
+
+    const cases = loadCases();
+    const idx = cases.findIndex(x => x.id === id);
+    if (idx === -1) return;
+
+    const cur = cases[idx];
+    const history = Array.isArray(cur.history) ? cur.history : [];
+    if (cur.nextDate) {
+      history.unshift({ date: cur.nextDate, stage: cur.stage, note: quickNote });
+    }
+    cases[idx] = {
+      ...cur,
+      prevDate: cur.nextDate,
+      nextDate: newDate,
+      stage: newStage || cur.stage,
+      history,
+      updatedAt: Date.now()
+    };
+    saveCases(cases);
+    showToast('পরবর্তী তারিখ আপডেট হয়েছে ✓');
+    openDetail(id);
+    renderCases();
+  }
+
+  function deleteCase(id) {
+    if (!confirm('আপনি কি নিশ্চিতভাবে এই মামলাটি ডিলিট করতে চান?')) return;
+    const cases = loadCases().filter(x => x.id !== id);
+    saveCases(cases);
+    closeModal('detailModal');
+    renderCases();
+    showToast('মামলা ডিলিট করা হয়েছে');
+  }
+
+  function openBackupModal() {
+    document.getElementById('restoreText').value = '';
+    openModal('backupModal');
+  }
+
+  function copyBackup() {
+    const data = JSON.stringify(loadCases());
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(data).then(() => showToast('ব্যাকআপ কোড কপি হয়েছে ✓'))
+        .catch(() => { document.getElementById('restoreText').value = data; showToast('বক্স থেকে কোড কপি করুন'); });
+    } else {
+      document.getElementById('restoreText').value = data;
+      showToast('বক্স থেকে কোড সিলেক্ট করে কপি করুন');
+    }
+  }
+
+  function downloadBackup() {
+    const data = JSON.stringify(loadCases(), null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lawyer-diary-backup-${getLocalDateStr(0)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function restoreDataArray(arr) {
+    if (!Array.isArray(arr)) throw new Error('Invalid format');
+    saveCases(arr);
+    closeModal('backupModal');
+    renderCases();
+    showToast('সব তথ্য সফলভাবে রিস্টোর হয়েছে ✓');
+  }
+
+  function restoreFromText() {
+    try {
+      const txt = document.getElementById('restoreText').value.trim();
+      if (!txt) { showToast('আগে ব্যাকআপ কোড পেস্ট করুন'); return; }
+      restoreDataArray(JSON.parse(txt));
+    } catch (e) {
+      showToast('ভুল ব্যাকআপ কোড!');
+    }
+  }
+
+  function restoreFromFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try { restoreDataArray(JSON.parse(ev.target.result)); }
+      catch (err) { showToast('ফাইলটি সঠিক ব্যাকআপ ফাইল নয়!'); }
+    };
+    reader.readAsText(file);
+  }
+
+  // Initial load
+  document.getElementById('headerDate').textContent = 'আজ: ' + formatDateBn(getLocalDateStr(0));
+  renderCases();
+</script>
+</body>
+</html>
